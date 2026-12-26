@@ -11,6 +11,8 @@ endif()
 
 add_library(dogleg_core STATIC
   src/parser.cpp
+  src/analyze.cpp
+  src/report_text.cpp
 )
 target_include_directories(dogleg_core PUBLIC src)
 target_compile_options(dogleg_core PRIVATE -Wall -Wextra)
@@ -23,6 +25,8 @@ enable_testing()
 add_executable(dogleg_tests
   tests/test_main.cpp
   tests/test_parser.cpp
+  tests/test_geometry.cpp
+  tests/test_analyze.cpp
 )
 target_link_libraries(dogleg_tests PRIVATE dogleg_core)
 add_test(NAME dogleg_tests COMMAND dogleg_tests)
