@@ -1,23 +1,79 @@
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 
+#include "analyze.h"
 #include "parser.h"
+#include "report.h"
+
+static void usage() {
+    std::cerr << "usage: dogleg [options] <file.course>\n"
+                 "  --course NAME        only report this course\n"
+                 "  --climb-factor N     metres of running per metre of climb (default 10)\n"
+                 "  -o FILE              write the report to FILE instead of stdout\n";
+}
 
 int main(int argc, char** argv) {
-    if (argc < 2) {
-        std::cerr << "usage: dogleg <file.course>\n";
+    dogleg::Settings settings;
+    std::string path, outPath, only;
+
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        auto need = [&](const char* what) -> const char* {
+            if (i + 1 >= argc) {
+                std::cerr << "dogleg: " << what << " needs a value\n";
+                std::exit(2);
+            }
+            return argv[++i];
+        };
+        if (a == "--course") only = need("--course");
+        else if (a == "--climb-factor") settings.climbFactor = std::atof(need("--climb-factor"));
+        else if (a == "-o") outPath = need("-o");
+        else if (a == "-h" || a == "--help") { usage(); return 0; }
+        else if (!a.empty() && a[0] == '-') {
+            std::cerr << "dogleg: unknown option " << a << "\n";
+            usage();
+            return 2;
+        } else path = a;
+    }
+    if (path.empty()) {
+        usage();
         return 2;
     }
-    std::ifstream f(argv[1]);
+
+    std::ifstream f(path);
     if (!f) {
-        std::cerr << "dogleg: cannot open " << argv[1] << "\n";
+        std::cerr << "dogleg: cannot open " << path << "\n";
         return 2;
     }
     auto res = dogleg::parseEvent(f);
-    for (auto& e : res.errors) std::cerr << argv[1] << ":" << e.line << ": " << e.msg << "\n";
+    for (auto& e : res.errors) std::cerr << path << ":" << e.line << ": " << e.msg << "\n";
     if (!res.ok()) return 1;
 
-    std::cout << res.event.name << ": " << res.event.controls.size() << " controls, "
-              << res.event.courses.size() << " courses\n";
+    if (!only.empty()) {
+        auto& cs = res.event.courses;
+        for (size_t i = 0; i < cs.size();) {
+            if (cs[i].name != only) cs.erase(cs.begin() + i);
+            else ++i;
+        }
+        if (cs.empty()) {
+            std::cerr << "dogleg: no course called '" << only << "'\n";
+            return 2;
+        }
+    }
+
+    auto report = dogleg::analyze(res.event, settings);
+
+    if (outPath.empty()) {
+        dogleg::renderText(report, std::cout);
+    } else {
+        std::ofstream out(outPath);
+        if (!out) {
+            std::cerr << "dogleg: cannot write " << outPath << "\n";
+            return 2;
+        }
+        dogleg::renderText(report, out);
+    }
     return 0;
 }

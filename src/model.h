@@ -33,6 +33,7 @@ struct Course {
     std::string klass;      // M21, W16, ...
     std::string terrain;    // empty = use event default
     double winnerMinutes = 0;  // 0 = not given
+    double pace = 0;           // winner min per effort-km, 0 = terrain default
     std::vector<std::string> codes;
     int line = 0;
 };

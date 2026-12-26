@@ -126,7 +126,7 @@ ParseResult parseEvent(std::istream& in) {
             }
             ev.courses.push_back(c);
             cur = &ev.courses.back();
-        } else if (kw == "class" || kw == "winner" || kw == "run") {
+        } else if (kw == "class" || kw == "winner" || kw == "pace" || kw == "run") {
             if (!cur) {
                 err(lineNo, "'" + kw + "' outside of a course block");
                 continue;
@@ -140,6 +140,13 @@ ParseResult parseEvent(std::istream& in) {
                     continue;
                 }
                 cur->winnerMinutes = m;
+            } else if (kw == "pace") {
+                double p;
+                if (w.size() != 2 || !toNumber(w[1], p) || p <= 0) {
+                    err(lineNo, "pace needs minutes per km");
+                    continue;
+                }
+                cur->pace = p;
             } else {
                 for (size_t i = 1; i < w.size(); ++i) cur->codes.push_back(w[i]);
             }
