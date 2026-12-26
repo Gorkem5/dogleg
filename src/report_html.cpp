@@ -71,20 +71,29 @@ View makeView(const Event& ev) {
     for (auto& o : ev.obstacles)
         for (auto& p : o.pts) add(p);
     v.margin = 30;
-    v.width = 800;
-    v.scale = (v.width - 2 * v.margin) / (v.maxx - v.minx);
-    v.height = (v.maxy - v.miny) * v.scale + 2 * v.margin;
+    // extents can be 0 (everything on one line), and very tall maps should not get huge
+    double w = std::max(v.maxx - v.minx, 1.0);
+    double h = std::max(v.maxy - v.miny, 1.0);
+    v.scale = std::min((800 - 2 * v.margin) / w, (1000 - 2 * v.margin) / h);
+    v.width = w * v.scale + 2 * v.margin;
+    v.height = h * v.scale + 2 * v.margin;
     return v;
 }
 
-void drawMap(const Event& ev, const CourseReport& cr, const View& v, std::ostream& out) {
-    std::set<int> badLegs;
+// legs that have a warning or error attached
+std::set<int> badLegsOf(const CourseReport& cr) {
+    std::set<int> bad;
     for (auto& f : cr.findings)
-        if (f.leg > 0 && f.sev != Severity::Info) badLegs.insert(f.leg);
+        if (f.leg > 0 && f.sev != Severity::Info) bad.insert(f.leg);
+    return bad;
+}
+
+void drawMap(const Event& ev, const CourseReport& cr, const View& v, std::ostream& out) {
+    std::set<int> badLegs = badLegsOf(cr);
     std::set<std::string> inCourse(cr.course->codes.begin(), cr.course->codes.end());
 
     out << "<svg viewBox=\"0 0 " << num(v.width) << " " << num(v.height) << "\" width=\"" << num(v.width)
-        << "\" role=\"img\" aria-label=\"map of course\">\n";
+        << "\" role=\"img\" aria-label=\"map of " << esc(cr.course->name) << "\">\n";
 
     for (auto& o : ev.obstacles) {
         out << "<polyline class=\"obst\" points=\"";
@@ -159,9 +168,9 @@ void renderHtml(const Report& rep, std::ostream& out) {
 
         drawMap(ev, cr, v, out);
 
-        std::set<int> badLegs;
-        for (auto& f : cr.findings)
-            if (f.leg > 0 && f.sev != Severity::Info) badLegs.insert(f.leg);
+        out << "<p class=\"meta\">purple: legs, red dashed: legs with warnings, grey: controls of other courses, "
+               "thick black: obstacles</p>\n";
+        std::set<int> badLegs = badLegsOf(cr);
 
         out << "<table>\n<tr><th>leg</th><th class=\"l\">from</th><th class=\"l\">to</th><th>length</th>"
                "<th>bearing</th><th>climb</th></tr>\n";

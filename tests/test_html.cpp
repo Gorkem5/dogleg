@@ -41,6 +41,16 @@ TEST(html_escapes_names) {
     CHECK(h.find("&quot;quoted&quot; &lt;i&gt;") != std::string::npos);
 }
 
+TEST(html_straight_vertical_course_has_sane_numbers) {
+    // ("info" is a legit word in the output, so look for inf as a number)
+    auto bad = [](const std::string& h) {
+        return h.find("nan") != std::string::npos || h.find("inf\"") != std::string::npos ||
+               h.find("inf,") != std::string::npos || h.find("inf ") != std::string::npos;
+    };
+    CHECK(!bad(htmlFor("start S 100 0\nfinish F 100 500\ncourse A\nrun S F\n")));
+    CHECK(!bad(htmlFor("start S 0 0\nfinish F 500 0\ncourse A\nrun S F\n")));
+}
+
 TEST(html_marks_bad_legs) {
     // leg 1 is a 180 degree dog-leg turn
     std::string h = htmlFor(
