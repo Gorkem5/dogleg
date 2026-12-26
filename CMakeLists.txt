@@ -13,6 +13,7 @@ add_library(dogleg_core STATIC
   src/parser.cpp
   src/analyze.cpp
   src/report_text.cpp
+  src/report_html.cpp
 )
 target_include_directories(dogleg_core PUBLIC src)
 target_compile_options(dogleg_core PRIVATE -Wall -Wextra)
@@ -31,6 +32,7 @@ add_executable(dogleg_tests
   tests/test_turns.cpp
   tests/test_crossings.cpp
   tests/test_near.cpp
+  tests/test_html.cpp
 )
 target_link_libraries(dogleg_tests PRIVATE dogleg_core)
 add_test(NAME dogleg_tests COMMAND dogleg_tests)
@@ -40,6 +42,9 @@ add_test(NAME cli_one_course
 set_tests_properties(cli_one_course PROPERTIES
   PASS_REGULAR_EXPRESSION "Yellow Short"
   FAIL_REGULAR_EXPRESSION "== Blue Long;control 3[3-9] is not used")
+add_test(NAME cli_html
+  COMMAND dogleg --format html ${CMAKE_SOURCE_DIR}/examples/hallbacken.course)
+set_tests_properties(cli_html PROPERTIES PASS_REGULAR_EXPRESSION "<svg viewBox")
 add_test(NAME cli_unknown_course
   COMMAND dogleg --course Nope ${CMAKE_SOURCE_DIR}/examples/hallbacken.course)
 set_tests_properties(cli_unknown_course PROPERTIES WILL_FAIL TRUE)

@@ -12,12 +12,13 @@ static void usage() {
                  "  --course NAME        only report this course\n"
                  "  --climb-factor N     metres of running per metre of climb (default 10)\n"
                  "  --min-gap N          minimum distance between controls in m (default by terrain)\n"
-                 "  -o FILE              write the report to FILE instead of stdout\n";
+                 "  --format text|html   report format (default text)\n"
+                 "  -o FILE            write the report to FILE instead of stdout\n";
 }
 
 int main(int argc, char** argv) {
     dogleg::Settings settings;
-    std::string path, outPath, only;
+    std::string path, outPath, only, format = "text";
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -48,6 +49,13 @@ int main(int argc, char** argv) {
                 return 2;
             }
             settings.minGap = d;
+        }
+        else if (a == "--format") {
+            format = need("--format");
+            if (format != "text" && format != "html") {
+                std::cerr << "dogleg: --format must be text or html\n";
+                return 2;
+            }
         }
         else if (a == "-o") outPath = need("-o");
         else if (a == "-h" || a == "--help") { usage(); return 0; }
@@ -95,15 +103,19 @@ int main(int argc, char** argv) {
         }
     }
 
+    auto render = [&](std::ostream& os) {
+        if (format == "html") dogleg::renderHtml(report, os);
+        else dogleg::renderText(report, os);
+    };
     if (outPath.empty()) {
-        dogleg::renderText(report, std::cout);
+        render(std::cout);
     } else {
         std::ofstream out(outPath);
         if (!out) {
             std::cerr << "dogleg: cannot write " << outPath << "\n";
             return 2;
         }
-        dogleg::renderText(report, out);
+        render(out);
     }
     return 0;
 }
