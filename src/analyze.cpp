@@ -106,6 +106,7 @@ static double minGapFor(const std::string& terrain, const Settings& s) {
 }
 
 static void checkSpacing(const Event& ev, const Settings& s, std::vector<Finding>& out) {
+    // TODO: courses can override the terrain, we only look at the event default here
     double gap = minGapFor(ev.terrain, s);
     const auto& cs = ev.controls;
 

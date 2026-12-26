@@ -71,10 +71,13 @@ int main(int argc, char** argv) {
     for (auto& e : res.errors) std::cerr << path << ":" << e.line << ": " << e.msg << "\n";
     if (!res.ok()) return 1;
 
+    auto report = dogleg::analyze(res.event, settings);
+
+    // analyse everything (unused controls etc. need all courses), only filter what we print
     if (!only.empty()) {
-        auto& cs = res.event.courses;
+        auto& cs = report.courses;
         for (size_t i = 0; i < cs.size();) {
-            if (cs[i].name != only) cs.erase(cs.begin() + i);
+            if (cs[i].course->name != only) cs.erase(cs.begin() + i);
             else ++i;
         }
         if (cs.empty()) {
@@ -82,8 +85,6 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
-
-    auto report = dogleg::analyze(res.event, settings);
 
     if (outPath.empty()) {
         dogleg::renderText(report, std::cout);
