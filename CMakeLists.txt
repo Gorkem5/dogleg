@@ -9,5 +9,21 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+add_library(dogleg_core STATIC
+  src/parser.cpp
+)
+target_include_directories(dogleg_core PUBLIC src)
+target_compile_options(dogleg_core PRIVATE -Wall -Wextra)
+
 add_executable(dogleg src/main.cpp)
+target_link_libraries(dogleg PRIVATE dogleg_core)
 target_compile_options(dogleg PRIVATE -Wall -Wextra)
+
+enable_testing()
+add_executable(dogleg_tests
+  tests/test_main.cpp
+  tests/test_parser.cpp
+)
+target_link_libraries(dogleg_tests PRIVATE dogleg_core)
+add_test(NAME dogleg_tests COMMAND dogleg_tests)
+add_test(NAME cli_example COMMAND dogleg ${CMAKE_SOURCE_DIR}/examples/hallbacken.course)
