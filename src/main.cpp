@@ -11,6 +11,7 @@ static void usage() {
     std::cerr << "usage: dogleg [options] <file.course>\n"
                  "  --course NAME        only report this course\n"
                  "  --climb-factor N     metres of running per metre of climb (default 10)\n"
+                 "  --min-gap N          minimum distance between controls in m (default by terrain)\n"
                  "  -o FILE              write the report to FILE instead of stdout\n";
 }
 
@@ -38,6 +39,16 @@ int main(int argc, char** argv) {
             }
             settings.climbFactor = d;
         }
+        else if (a == "--min-gap") {
+            const char* v = need("--min-gap");
+            char* end = nullptr;
+            double d = std::strtod(v, &end);
+            if (*end != '\0' || !(d > 0)) {
+                std::cerr << "dogleg: bad --min-gap '" << v << "'\n";
+                return 2;
+            }
+            settings.minGap = d;
+        }
         else if (a == "-o") outPath = need("-o");
         else if (a == "-h" || a == "--help") { usage(); return 0; }
         else if (!a.empty() && a[0] == '-') {
@@ -60,10 +71,13 @@ int main(int argc, char** argv) {
     for (auto& e : res.errors) std::cerr << path << ":" << e.line << ": " << e.msg << "\n";
     if (!res.ok()) return 1;
 
+    auto report = dogleg::analyze(res.event, settings);
+
+    // analyse everything (unused controls etc. need all courses), only filter what we print
     if (!only.empty()) {
-        auto& cs = res.event.courses;
+        auto& cs = report.courses;
         for (size_t i = 0; i < cs.size();) {
-            if (cs[i].name != only) cs.erase(cs.begin() + i);
+            if (cs[i].course->name != only) cs.erase(cs.begin() + i);
             else ++i;
         }
         if (cs.empty()) {
@@ -71,8 +85,6 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
-
-    auto report = dogleg::analyze(res.event, settings);
 
     if (outPath.empty()) {
         dogleg::renderText(report, std::cout);
