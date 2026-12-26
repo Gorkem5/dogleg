@@ -1,0 +1,13 @@
+build/
+build-*/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+*.o
+*.a
+out/
+.vscode/
+.idea/
+*.swp
+compile_commands.json
+Testing/
