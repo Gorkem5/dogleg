@@ -13,12 +13,14 @@ static void usage() {
                  "  --climb-factor N     metres of running per metre of climb (default 10)\n"
                  "  --min-gap N          minimum distance between controls in m (default by terrain)\n"
                  "  --format text|html   report format (default text)\n"
-                 "  -o FILE            write the report to FILE instead of stdout\n";
+                 "  --strict             exit with 3 if there are warnings or errors\n"
+                 "  -o FILE          write the report to FILE instead of stdout\n";
 }
 
 int main(int argc, char** argv) {
     dogleg::Settings settings;
     std::string path, outPath, only, format = "text";
+    bool strict = false;
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -57,6 +59,7 @@ int main(int argc, char** argv) {
                 return 2;
             }
         }
+        else if (a == "--strict") strict = true;
         else if (a == "-o") outPath = need("-o");
         else if (a == "-h" || a == "--help") { usage(); return 0; }
         else if (!a.empty() && a[0] == '-') {
@@ -116,6 +119,17 @@ int main(int argc, char** argv) {
             return 2;
         }
         render(out);
+    }
+
+    if (strict) {
+        auto serious = [](const std::vector<dogleg::Finding>& v) {
+            for (auto& f : v)
+                if (f.sev != dogleg::Severity::Info) return true;
+            return false;
+        };
+        bool any = serious(report.eventFindings);
+        for (auto& c : report.courses) any = any || serious(c.findings);
+        if (any) return 3;
     }
     return 0;
 }
