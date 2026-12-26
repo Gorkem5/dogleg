@@ -1,0 +1,19 @@
+# small sprint-style loop with nothing wrong in it, used by the strict test
+
+event Park Loop
+terrain park
+
+start S 0 0 z=10
+finish F 40 0 z=10
+
+control 1 150 120 z=12
+control 2 330 160 z=14
+control 3 420 330 z=13
+control 4 250 420 z=11
+control 5 80 300 z=10
+
+course Loop
+class M14
+winner 9
+pace 7
+run S 1 2 3 4 5 F

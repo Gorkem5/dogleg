@@ -45,6 +45,11 @@ set_tests_properties(cli_one_course PROPERTIES
 add_test(NAME cli_html
   COMMAND dogleg --format html ${CMAKE_SOURCE_DIR}/examples/hallbacken.course)
 set_tests_properties(cli_html PROPERTIES PASS_REGULAR_EXPRESSION "<svg viewBox")
+add_test(NAME cli_strict_clean
+  COMMAND dogleg --strict ${CMAKE_SOURCE_DIR}/examples/clean.course)
+add_test(NAME cli_strict_findings
+  COMMAND dogleg --strict ${CMAKE_SOURCE_DIR}/examples/hallbacken.course)
+set_tests_properties(cli_strict_findings PROPERTIES WILL_FAIL TRUE)
 add_test(NAME cli_unknown_course
   COMMAND dogleg --course Nope ${CMAKE_SOURCE_DIR}/examples/hallbacken.course)
 set_tests_properties(cli_unknown_course PROPERTIES WILL_FAIL TRUE)
