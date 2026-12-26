@@ -11,6 +11,7 @@ static void usage() {
     std::cerr << "usage: dogleg [options] <file.course>\n"
                  "  --course NAME        only report this course\n"
                  "  --climb-factor N     metres of running per metre of climb (default 10)\n"
+                 "  --min-gap N          minimum distance between controls in m (default by terrain)\n"
                  "  -o FILE              write the report to FILE instead of stdout\n";
 }
 
@@ -37,6 +38,16 @@ int main(int argc, char** argv) {
                 return 2;
             }
             settings.climbFactor = d;
+        }
+        else if (a == "--min-gap") {
+            const char* v = need("--min-gap");
+            char* end = nullptr;
+            double d = std::strtod(v, &end);
+            if (*end != '\0' || !(d > 0)) {
+                std::cerr << "dogleg: bad --min-gap '" << v << "'\n";
+                return 2;
+            }
+            settings.minGap = d;
         }
         else if (a == "-o") outPath = need("-o");
         else if (a == "-h" || a == "--help") { usage(); return 0; }

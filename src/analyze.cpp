@@ -47,6 +47,14 @@ static CourseReport analyzeCourse(const Event& ev, const Course& c, const Settin
         leg.to = ev.find(c.codes[i + 1]);
         if (!leg.from || !leg.to) continue;  // parser already complained
         leg.length = dist(leg.from->pos, leg.to->pos);
+        if (leg.length < 1.0) {
+            Finding f;
+            f.sev = Severity::Error;
+            f.rule = "zero-leg";
+            f.leg = leg.number;
+            f.text = "leg from " + leg.from->code + " to " + leg.to->code + " has no length";
+            r.findings.push_back(f);
+        }
         leg.bearing = bearing(leg.from->pos, leg.to->pos);
         if (leg.from->z && leg.to->z) {
             leg.hasElevation = true;
@@ -90,9 +98,66 @@ static CourseReport analyzeCourse(const Event& ev, const Course& c, const Settin
     return r;
 }
 
+static double minGapFor(const std::string& terrain, const Settings& s) {
+    if (s.minGap > 0) return s.minGap;
+    if (terrain == "sprint") return 15;
+    if (terrain == "park") return 20;
+    return 30;
+}
+
+static void checkSpacing(const Event& ev, const Settings& s, std::vector<Finding>& out) {
+    double gap = minGapFor(ev.terrain, s);
+    const auto& cs = ev.controls;
+
+    for (size_t i = 0; i < cs.size(); ++i) {
+        for (size_t j = i + 1; j < cs.size(); ++j) {
+            double d = dist(cs[i].pos, cs[j].pos);
+            if (cs[i].code == cs[j].code) {
+                Finding f;
+                f.rule = "duplicate";
+                if (d > 0.5) {
+                    f.sev = Severity::Error;
+                    f.text = "code " + cs[i].code + " is defined twice at different places (lines " +
+                             std::to_string(cs[i].line) + " and " + std::to_string(cs[j].line) + ", " +
+                             fmt("%.0f m apart)", d);
+                } else {
+                    f.text = "code " + cs[i].code + " is defined twice (lines " + std::to_string(cs[i].line) +
+                             " and " + std::to_string(cs[j].line) + ")";
+                }
+                out.push_back(f);
+                continue;
+            }
+            // start and finish are allowed to sit close to things
+            if (cs[i].kind != Kind::Control || cs[j].kind != Kind::Control) continue;
+            if (d < gap) {
+                Finding f;
+                f.rule = "spacing";
+                f.text = "controls " + cs[i].code + " and " + cs[j].code + " are only " + fmt("%.0f m apart", d) +
+                         " (minimum " + fmt("%.0f m)", gap);
+                out.push_back(f);
+            }
+        }
+    }
+
+    for (auto& c : cs) {
+        bool used = false;
+        for (auto& course : ev.courses)
+            for (auto& code : course.codes)
+                if (code == c.code) used = true;
+        if (!used) {
+            Finding f;
+            f.sev = Severity::Info;
+            f.rule = "unused";
+            f.text = "control " + c.code + " is not used by any course";
+            out.push_back(f);
+        }
+    }
+}
+
 Report analyze(const Event& ev, const Settings& s) {
     Report rep;
     rep.event = &ev;
+    checkSpacing(ev, s, rep.eventFindings);
     for (auto& c : ev.courses) rep.courses.push_back(analyzeCourse(ev, c, s));
     return rep;
 }

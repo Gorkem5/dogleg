@@ -13,6 +13,7 @@ struct Settings {
     double paceForest = 11.0;      // winner minutes per effort-km
     double pacePark = 7.0;
     double paceSprint = 5.0;
+    double minGap = 0;             // min distance between controls, 0 = by terrain
 };
 
 enum class Severity { Info, Warning, Error };

@@ -27,6 +27,7 @@ add_executable(dogleg_tests
   tests/test_parser.cpp
   tests/test_geometry.cpp
   tests/test_analyze.cpp
+  tests/test_spacing.cpp
 )
 target_link_libraries(dogleg_tests PRIVATE dogleg_core)
 add_test(NAME dogleg_tests COMMAND dogleg_tests)
