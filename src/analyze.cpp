@@ -77,7 +77,8 @@ static void checkCrossings(const Event& ev, CourseReport& r, const Settings& s) 
                 f.sev = Severity::Info;
                 f.rule = "crossing";
                 f.leg = L[j].number;
-                f.text = "crosses leg " + std::to_string(L[i].number);
+                f.text = "leg " + L[j].from->code + "-" + L[j].to->code + " crosses leg " +
+                         std::to_string(L[i].number) + " (" + L[i].from->code + "-" + L[i].to->code + ")";
                 r.findings.push_back(f);
             }
         }
@@ -91,6 +92,8 @@ static void checkCrossings(const Event& ev, CourseReport& r, const Settings& s) 
     }
 
     // legs that go straight through something nobody can cross
+    // TODO: a leg that only touches an obstacle (control on the fence line) is not caught,
+    // segmentsCross is strict on purpose
     for (auto& l : L) {
         for (auto& ob : ev.obstacles) {
             for (size_t k = 0; k + 1 < ob.pts.size(); ++k) {

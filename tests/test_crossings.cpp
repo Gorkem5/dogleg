@@ -66,6 +66,24 @@ TEST(leg_beside_obstacle_is_fine) {
     CHECK(countRule(rep.courses[0], "obstacle") == 0);
 }
 
+TEST(leg_ending_on_obstacle_is_not_reported_yet) {
+    // documents current behaviour, see TODO in checkCrossings
+    auto p = parseEventString(
+        "start S 0 0\nfinish F 100 0\nobstacle cliff 100 -20 100 20\ncourse A\nrun S F\n");
+    auto rep = analyze(p.event, Settings{});
+    CHECK(countRule(rep.courses[0], "obstacle") == 0);
+}
+
+TEST(crossing_message_names_the_controls) {
+    auto p = parseEventString(kBowtie);
+    auto rep = analyze(p.event, Settings{});
+    for (auto& f : rep.courses[0].findings)
+        if (f.rule == "crossing") {
+            CHECK(f.text.find("2-3") != std::string::npos);
+            CHECK(f.text.find("S-1") != std::string::npos);
+        }
+}
+
 TEST(obstacle_polyline_all_segments_checked) {
     auto p = parseEventString(
         "start S 0 0\nfinish F 100 0\nobstacle fence 20 40 20 20 80 20 80 -20\ncourse A\nrun S F\n");
