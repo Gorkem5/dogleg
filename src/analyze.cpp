@@ -66,6 +66,48 @@ static void checkTurns(CourseReport& r, const Settings& s) {
     }
 }
 
+static void checkCrossings(const Event& ev, CourseReport& r, const Settings& s) {
+    const auto& L = r.legs;
+    int crossings = 0;
+    for (size_t i = 0; i < L.size(); ++i) {
+        for (size_t j = i + 2; j < L.size(); ++j) {
+            if (segmentsCross(L[i].from->pos, L[i].to->pos, L[j].from->pos, L[j].to->pos)) {
+                ++crossings;
+                Finding f;
+                f.sev = Severity::Info;
+                f.rule = "crossing";
+                f.leg = L[j].number;
+                f.text = "crosses leg " + std::to_string(L[i].number);
+                r.findings.push_back(f);
+            }
+        }
+    }
+    if (crossings > s.maxCrossings) {
+        Finding f;
+        f.rule = "crossing";
+        f.text = std::to_string(crossings) + " leg crossings (more than " + std::to_string(s.maxCrossings) +
+                 "), runners will meet a lot of traffic";
+        r.findings.push_back(f);
+    }
+
+    // legs that go straight through something nobody can cross
+    for (auto& l : L) {
+        for (auto& ob : ev.obstacles) {
+            for (size_t k = 0; k + 1 < ob.pts.size(); ++k) {
+                if (segmentsCross(l.from->pos, l.to->pos, ob.pts[k], ob.pts[k + 1])) {
+                    Finding f;
+                    f.rule = "obstacle";
+                    f.leg = l.number;
+                    f.text = "straight line from " + l.from->code + " to " + l.to->code + " crosses obstacle '" +
+                             ob.name + "'";
+                    r.findings.push_back(f);
+                    break;  // one finding per obstacle is enough
+                }
+            }
+        }
+    }
+}
+
 static double terrainPace(const std::string& terrain, const Settings& s) {
     if (terrain == "sprint") return s.paceSprint;
     if (terrain == "park") return s.pacePark;
@@ -113,6 +155,7 @@ static CourseReport analyzeCourse(const Event& ev, const Course& c, const Settin
     }
 
     checkTurns(r, s);
+    checkCrossings(ev, r, s);
 
     r.pace = c.pace > 0 ? c.pace : terrainPace(r.terrain, s);
     double effortKm = (r.length + s.climbFactor * r.climb) / 1000.0;
