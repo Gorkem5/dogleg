@@ -29,6 +29,43 @@ static std::string fmt2(const char* f, double a, double b) {
     return buf;
 }
 
+static void checkTurns(CourseReport& r, const Settings& s) {
+    const auto& L = r.legs;
+    // dog-leg: you come into the control and go almost straight back out
+    for (size_t i = 0; i + 1 < L.size(); ++i) {
+        if (L[i].length < 1 || L[i + 1].length < 1) continue;
+        double turn = turnAngle(L[i].bearing, L[i + 1].bearing);
+        if (turn >= s.doglegTurn) {
+            Finding f;
+            f.rule = "dogleg";
+            f.leg = L[i + 1].number;
+            f.text = "sharp turn at control " + L[i].to->code + ": in on " + fmt("%.0f", L[i].bearing) +
+                     " out on " + fmt("%.0f", L[i + 1].bearing) + " (turn " + fmt("%.0f deg)", turn);
+            r.findings.push_back(f);
+        }
+    }
+
+    // runs of legs that all point roughly the same way, boring and gives away the direction
+    size_t i = 0;
+    while (i + 1 < L.size()) {
+        size_t j = i;
+        while (j + 1 < L.size() && L[j].length >= 1 && L[j + 1].length >= 1 &&
+               turnAngle(L[j].bearing, L[j + 1].bearing) < s.runTurn)
+            ++j;
+        size_t n = j - i + 1;
+        if (n >= static_cast<size_t>(s.runLegs)) {
+            Finding f;
+            f.sev = Severity::Info;
+            f.rule = "straight-run";
+            f.leg = L[i].number;
+            f.text = std::to_string(n) + " legs in a row (" + std::to_string(L[i].number) + "-" +
+                     std::to_string(L[j].number) + ") head in nearly the same direction";
+            r.findings.push_back(f);
+        }
+        i = j + 1;
+    }
+}
+
 static double terrainPace(const std::string& terrain, const Settings& s) {
     if (terrain == "sprint") return s.paceSprint;
     if (terrain == "park") return s.pacePark;
@@ -74,6 +111,8 @@ static CourseReport analyzeCourse(const Event& ev, const Course& c, const Settin
         }
         r.meanLeg = r.length / r.legs.size();
     }
+
+    checkTurns(r, s);
 
     r.pace = c.pace > 0 ? c.pace : terrainPace(r.terrain, s);
     double effortKm = (r.length + s.climbFactor * r.climb) / 1000.0;
