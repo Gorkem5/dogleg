@@ -52,6 +52,9 @@ ParseResult parseEvent(std::istream& in) {
         auto w = splitWords(line);
         const std::string& kw = w[0];
 
+        // these lines are event level, so they end the current course block
+        if (kw == "event" || kw == "start" || kw == "control" || kw == "finish" || kw == "obstacle") cur = nullptr;
+
         if (kw == "event") {
             ev.name = restOfLine(line, "event");
         } else if (kw == "terrain") {

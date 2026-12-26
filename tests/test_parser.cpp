@@ -66,6 +66,24 @@ TEST(parse_class_outside_course) {
     CHECK(r.errors.size() == 1);
 }
 
+TEST(terrain_after_controls_is_event_level) {
+    // regression for #18
+    auto r = parseEventString(
+        "start S 0 0\nfinish F 10 10\ncourse A\nrun S F\ncourse B\nrun S F\n"
+        "control 1 5 5\nterrain sprint\n");
+    CHECK(r.ok());
+    CHECK(r.event.terrain == "sprint");
+    CHECK(r.event.courses[0].terrain.empty());
+    CHECK(r.event.courses[1].terrain.empty());
+}
+
+TEST(terrain_inside_course_block_is_course_level) {
+    auto r = parseEventString("start S 0 0\nfinish F 10 10\ncourse A\nterrain park\nrun S F\n");
+    CHECK(r.ok());
+    CHECK(r.event.terrain == "forest");
+    CHECK(r.event.courses[0].terrain == "park");
+}
+
 TEST(parse_run_can_span_lines) {
     auto r = parseEventString(
         "start S 0 0\nfinish F 10 10\ncontrol 1 5 5\ncontrol 2 6 6\n"
