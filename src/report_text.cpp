@@ -27,6 +27,10 @@ void renderText(const Report& rep, std::ostream& out) {
         std::snprintf(buf, sizeof buf, "%d legs, %.2f km, climb %.0f m, terrain %s", (int)cr.legs.size(),
                       cr.length / 1000.0, cr.climb, cr.terrain.c_str());
         out << buf << "\n";
+        int noElev = 0;
+        for (auto& l : cr.legs)
+            if (!l.hasElevation) ++noElev;
+        if (noElev > 0) out << "note: " << noElev << " leg(s) without elevation, climb is a lower bound\n";
         std::snprintf(buf, sizeof buf, "legs: shortest %.0f m, longest %.0f m, mean %.0f m", cr.shortestLeg,
                       cr.longestLeg, cr.meanLeg);
         out << buf << "\n";
@@ -37,14 +41,14 @@ void renderText(const Report& rep, std::ostream& out) {
 
         out << "  leg  from  to    length  bearing  climb\n";
         for (auto& l : cr.legs) {
-            std::snprintf(buf, sizeof buf, "  %3d  %-5s %-5s %5.0f m  %5.0f    %s", l.number, l.from->code.c_str(),
-                          l.to->code.c_str(), l.length, l.bearing, "");
+            std::snprintf(buf, sizeof buf, "  %3d  %-5s %-5s %5.0f m  %5.0f  ", l.number, l.from->code.c_str(),
+                          l.to->code.c_str(), l.length, l.bearing);
             std::string line = buf;
             if (l.hasElevation) {
-                std::snprintf(buf, sizeof buf, "%.0f m", l.climb);
+                std::snprintf(buf, sizeof buf, "%4.0f m", l.climb);
                 line += buf;
             } else {
-                line += "-";
+                line += "     -";
             }
             out << line << "\n";
         }

@@ -28,7 +28,16 @@ int main(int argc, char** argv) {
             return argv[++i];
         };
         if (a == "--course") only = need("--course");
-        else if (a == "--climb-factor") settings.climbFactor = std::atof(need("--climb-factor"));
+        else if (a == "--climb-factor") {
+            const char* v = need("--climb-factor");
+            char* end = nullptr;
+            double d = std::strtod(v, &end);
+            if (*end != '\0' || !(d >= 0)) {
+                std::cerr << "dogleg: bad --climb-factor '" << v << "'\n";
+                return 2;
+            }
+            settings.climbFactor = d;
+        }
         else if (a == "-o") outPath = need("-o");
         else if (a == "-h" || a == "--help") { usage(); return 0; }
         else if (!a.empty() && a[0] == '-') {
