@@ -1,5 +1,6 @@
 #include "parser.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <sstream>
 
@@ -24,7 +25,7 @@ static bool toNumber(const std::string& s, double& out) {
     if (s.empty()) return false;
     char* end = nullptr;
     out = std::strtod(s.c_str(), &end);
-    return end && *end == '\0';
+    return end && *end == '\0' && std::isfinite(out);
 }
 
 static std::string restOfLine(const std::string& line, const std::string& keyword) {
@@ -89,7 +90,8 @@ ParseResult parseEvent(std::istream& in) {
                 }
             }
             if (bad) continue;
-            // duplicate codes are kept, the analyzer reports them
+            // duplicate codes are kept on purpose (find() returns the first one),
+            // the analyzer reports them
             ev.controls.push_back(c);
         } else if (kw == "obstacle") {
             // obstacle name x y x y ...

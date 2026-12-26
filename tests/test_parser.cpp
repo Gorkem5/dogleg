@@ -56,6 +56,16 @@ TEST(parse_obstacle) {
     CHECK(!bad.ok());
 }
 
+TEST(parse_rejects_nan_and_bad_z) {
+    auto r = parseEventString("control 1 nan 3\ncontrol 2 inf 3\ncontrol 3 1 2 z=abc\n");
+    CHECK(r.errors.size() == 3);
+}
+
+TEST(parse_class_outside_course) {
+    auto r = parseEventString("class M21\n");
+    CHECK(r.errors.size() == 1);
+}
+
 TEST(parse_run_can_span_lines) {
     auto r = parseEventString(
         "start S 0 0\nfinish F 10 10\ncontrol 1 5 5\ncontrol 2 6 6\n"
