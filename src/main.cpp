@@ -14,7 +14,7 @@ static void usage() {
                  "  --min-gap N          minimum distance between controls in m (default by terrain)\n"
                  "  --format text|html   report format (default text)\n"
                  "  --strict             exit with 3 if there are warnings or errors\n"
-                 "  -o FILE          write the report to FILE instead of stdout\n";
+                 "  -o FILE              write the report to FILE instead of stdout\n";
 }
 
 int main(int argc, char** argv) {
