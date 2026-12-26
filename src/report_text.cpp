@@ -60,6 +60,15 @@ void renderText(const Report& rep, std::ostream& out) {
             for (auto& f : cr.findings) printFinding(f, out);
         }
     }
+
+    if (!rep.load.empty()) {
+        out << "\n== control load (controls shared by 2+ courses) ==\n";
+        for (auto& cl : rep.load) {
+            out << "  " << cl.control->code << "  x" << cl.courses.size() << "  ";
+            for (size_t i = 0; i < cl.courses.size(); ++i) out << (i ? ", " : "") << cl.courses[i];
+            out << "\n";
+        }
+    }
 }
 
 }  // namespace dogleg

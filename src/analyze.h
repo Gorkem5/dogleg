@@ -16,7 +16,8 @@ struct Settings {
     double doglegTurn = 150;       // direction change at a control that counts as a dog-leg
     double runTurn = 20;           // legs that change direction less than this form a "run"
     int runLegs = 3;               // ...and this many legs in a row get reported
-    int maxCrossings = 3;          // more leg crossings than this in one course is a warning
+    double nearLeg = 20;           // a leg passing closer than this to another control is risky
+    int maxCrossings = 3;         // more leg crossings than this in one course is a warning
     double minGap = 0;          // min distance between controls, 0 = by terrain
 };
 
@@ -53,8 +54,14 @@ struct CourseReport {
     std::vector<Finding> findings;
 };
 
+struct ControlLoad {
+    const Control* control = nullptr;
+    std::vector<std::string> courses;  // names of courses that visit it
+};
+
 struct Report {
     const Event* event = nullptr;
+    std::vector<ControlLoad> load;     // only controls used by 2+ courses, busiest first
     std::vector<CourseReport> courses;
     std::vector<Finding> eventFindings;
 };

@@ -30,6 +30,7 @@ add_executable(dogleg_tests
   tests/test_spacing.cpp
   tests/test_turns.cpp
   tests/test_crossings.cpp
+  tests/test_near.cpp
 )
 target_link_libraries(dogleg_tests PRIVATE dogleg_core)
 add_test(NAME dogleg_tests COMMAND dogleg_tests)
@@ -38,7 +39,7 @@ add_test(NAME cli_one_course
   COMMAND dogleg --course "Yellow Short" ${CMAKE_SOURCE_DIR}/examples/hallbacken.course)
 set_tests_properties(cli_one_course PROPERTIES
   PASS_REGULAR_EXPRESSION "Yellow Short"
-  FAIL_REGULAR_EXPRESSION "Blue Long;control 3[3-9] is not used")
+  FAIL_REGULAR_EXPRESSION "== Blue Long;control 3[3-9] is not used")
 add_test(NAME cli_unknown_course
   COMMAND dogleg --course Nope ${CMAKE_SOURCE_DIR}/examples/hallbacken.course)
 set_tests_properties(cli_unknown_course PROPERTIES WILL_FAIL TRUE)
