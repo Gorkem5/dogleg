@@ -111,6 +111,63 @@ static void checkCrossings(const Event& ev, CourseReport& r, const Settings& s) 
     }
 }
 
+static std::string usersOf(const Event& ev, const std::string& code) {
+    std::string out;
+    for (auto& c : ev.courses) {
+        for (auto& k : c.codes) {
+            if (k == code) {
+                if (!out.empty()) out += ", ";
+                out += c.name;
+                break;
+            }
+        }
+    }
+    return out;
+}
+
+static void checkNearControls(const Event& ev, CourseReport& r, const Settings& s) {
+    for (auto& l : r.legs) {
+        for (auto& c : ev.controls) {
+            if (c.kind != Kind::Control) continue;
+            if (c.code == l.from->code || c.code == l.to->code) continue;
+            double d = pointSegmentDist(c.pos, l.from->pos, l.to->pos);
+            if (d < s.nearLeg) {
+                Finding f;
+                f.rule = "near-control";
+                f.leg = l.number;
+                f.text = "passes " + fmt("%.0f m", d) + " from control " + c.code + " (used by " +
+                         usersOf(ev, c.code) + ")";
+                r.findings.push_back(f);
+            }
+        }
+    }
+}
+
+static std::vector<ControlLoad> computeLoad(const Event& ev) {
+    std::vector<ControlLoad> out;
+    for (auto& c : ev.controls) {
+        if (c.kind != Kind::Control) continue;
+        bool seen = false;
+        for (auto& o : out)
+            if (o.control->code == c.code) seen = true;
+        if (seen) continue;  // duplicate definition
+        ControlLoad cl;
+        cl.control = &c;
+        for (auto& course : ev.courses) {
+            for (auto& k : course.codes) {
+                if (k == c.code) {
+                    cl.courses.push_back(course.name);
+                    break;
+                }
+            }
+        }
+        if (cl.courses.size() >= 2) out.push_back(cl);
+    }
+    std::stable_sort(out.begin(), out.end(),
+                     [](const ControlLoad& a, const ControlLoad& b) { return a.courses.size() > b.courses.size(); });
+    return out;
+}
+
 static double terrainPace(const std::string& terrain, const Settings& s) {
     if (terrain == "sprint") return s.paceSprint;
     if (terrain == "park") return s.pacePark;
@@ -159,6 +216,7 @@ static CourseReport analyzeCourse(const Event& ev, const Course& c, const Settin
 
     checkTurns(r, s);
     checkCrossings(ev, r, s);
+    checkNearControls(ev, r, s);
 
     r.pace = c.pace > 0 ? c.pace : terrainPace(r.terrain, s);
     double effortKm = (r.length + s.climbFactor * r.climb) / 1000.0;
@@ -244,6 +302,7 @@ Report analyze(const Event& ev, const Settings& s) {
     Report rep;
     rep.event = &ev;
     checkSpacing(ev, s, rep.eventFindings);
+    rep.load = computeLoad(ev);
     for (auto& c : ev.courses) rep.courses.push_back(analyzeCourse(ev, c, s));
     return rep;
 }

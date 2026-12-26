@@ -84,6 +84,15 @@ int main(int argc, char** argv) {
             std::cerr << "dogleg: no course called '" << only << "'\n";
             return 2;
         }
+        // keep the load rows that involve this course
+        auto& ld = report.load;
+        for (size_t i = 0; i < ld.size();) {
+            bool involved = false;
+            for (auto& n : ld[i].courses)
+                if (n == only) involved = true;
+            if (!involved) ld.erase(ld.begin() + i);
+            else ++i;
+        }
     }
 
     if (outPath.empty()) {
