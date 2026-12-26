@@ -13,7 +13,10 @@ struct Settings {
     double paceForest = 11.0;      // winner minutes per effort-km
     double pacePark = 7.0;
     double paceSprint = 5.0;
-    double minGap = 0;             // min distance between controls, 0 = by terrain
+    double doglegTurn = 150;       // direction change at a control that counts as a dog-leg
+    double runTurn = 20;           // legs that change direction less than this form a "run"
+    int runLegs = 3;               // ...and this many legs in a row get reported
+    double minGap = 0;           // min distance between controls, 0 = by terrain
 };
 
 enum class Severity { Info, Warning, Error };
