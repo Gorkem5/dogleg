@@ -1,0 +1,47 @@
+# Hallbacken club champs - draft 2
+# coordinates are metres east / north of the map corner, z is elevation in m
+
+event Hallbacken Club Champs 2026
+terrain forest
+
+start S1 120 150 z=84
+finish F1 160 110 z=82
+
+control 31 380 420 z=96
+control 32 610 300 z=102
+control 33 820 520 z=110
+control 34 1050 410 z=105
+control 35 1290 640 z=118
+control 36 1180 900 z=124
+control 37 1480 1010 z=131
+control 38 1720 820 z=122
+control 39 1950 1130 z=140
+control 40 1760 1390 z=135
+control 41 1450 1300 z=128
+control 42 1090 1250 z=120
+control 43 760 1100 z=108
+control 44 520 880 z=100
+control 45 300 700 z=92
+control 46 660 640 z=104
+control 47 1400 520 z=114
+control 50 730 420 z=99
+control 51 1200 915 z=124
+
+# the cliff band west of the long hill
+obstacle cliff 900 380 960 560
+obstacle fence 1500 1150 1620 1300 1700 1330
+
+course Blue Long
+class M21
+winner 75
+run S1 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 F1
+
+course Green Medium
+class W16
+winner 45
+run S1 31 50 34 47 35 36 43 44 45 F1
+
+course Yellow Short
+class M12
+winner 30
+run S1 44 31 32 46 F1
